@@ -1,0 +1,55 @@
+/* --- Global Styles --- */
+:root {
+    --primary: #007bff;
+    --bg: #ffffff;
+    --border: #eeeeee;
+    --text: #333333;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg);
+    margin: 0; padding: 0;
+}
+
+.app-container {
+    max-width: 500px; margin: 0 auto; padding: 20px;
+}
+
+/* --- Index/Dashboard Specific --- */
+/* ইনডেক্স পেজের বড় কার্ডগুলো */
+.menu-grid {
+    display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 30px;
+}
+
+.main-card {
+    background: #fff; border: 1px solid var(--border);
+    padding: 25px; border-radius: 15px; text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05); text-decoration: none;
+    color: var(--text); display: block;
+}
+
+/* --- Database/Generator Specific --- */
+/* ছোট ছোট গ্রিড (যেমন ফোল্ডার বা সাব-ফোল্ডার) */
+.grid-2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+
+.folder-card {
+    background: #fdfdfd; border: 1px solid var(--border);
+    padding: 15px; border-radius: 12px; text-align: center;
+    cursor: pointer; font-weight: 500;
+}
+
+/* Input Fields */
+input, select, textarea {
+    width: 100%; padding: 12px; margin: 10px 0;
+    border: 1px solid var(--border); border-radius: 10px;
+    box-sizing: border-box; outline: none;
+}
+
+.btn-primary {
+    background: var(--primary); color: white; border: none;
+    padding: 15px; border-radius: 10px; width: 100%; cursor: pointer;
+    font-weight: bold;
+}

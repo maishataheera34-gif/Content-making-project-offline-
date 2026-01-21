@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>গুদাম ঘর</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <span onclick="handleBack()" style="cursor:pointer;">⬅️ পিছনে</span>
+            <h3 id="view-title" style="margin:0;">Database</h3>
+            <a href="../index.html" style="text-decoration:none;">🏠</a>
+        </div>
+
+        <div id="backup-ui" class="grid-2" style="margin: 20px 0;">
+            <button class="btn-outline" onclick="exportData()">📥 ব্যাকআপ</button>
+            <label class="btn-outline" style="text-align:center;">
+                📤 রিস্টোর <input type="file" hidden onchange="importData(this)">
+            </label>
+        </div>
+
+        <div id="main-view">
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="newCatInput" placeholder="নতুন ফোল্ডার নাম...">
+                <button onclick="addCat()" class="btn-primary" style="width:60px;">+</button>
+            </div>
+            <div id="category-list" class="grid-2" style="margin-top:20px;"></div>
+        </div>
+          <select id="inputTag" style="width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px;">
+            <option value="">Category সিলেক্ট করো</option>
+          </select>
+        <div id="sub-view" style="display:none;">
+            <div class="grid-2">
+                <div class="folder-card" onclick="openSub('situation')">🎭 Situation</div>
+                <div class="folder-card" onclick="openSub('action')">⚡ Action</div>
+                <div class="folder-card" onclick="openSub('punch')">🥊 Punch</div>
+                <div class="folder-card" onclick="openSub('template')">📝 Template</div>
+            </div>
+            <button onclick="bulkDeleteCategory()" style="color:red; background:none; border:none; margin-top:20px; width:100%;">সব ডিলিট করো 🗑️</button>
+        </div>
+
+        <div id="data-view" style="display:none;">
+            <div id="data-container"></div>
+        </div>
+
+        <div style="margin-top:40px; border-top: 1px solid #eee; padding-top:20px;">
+            <div class="grid-2">
+              <select id="inputType">
+                  <option value="full">Full Caption</option>
+              </select>
+            </div>
+            <textarea id="bulkData" placeholder="প্রতি লাইনে একটি ডেটা..." rows="3"></textarea>
+            <button class="btn-primary" onclick="saveBulkData()">সেভ করো 🚀</button>
+        </div>
+    </div>
+
+    <script src="../js/db.js"></script>
+    <script>
+        // Logic starts here (Same as previous, just clean UI)
+        let currentCat = "", currentSub = "", currentView = "main";
+        window.onload = () => { setTimeout(loadMain, 500); };
+
+        function handleBack() {
+            if(currentView === "sub") showMain();
+            else if(currentView === "data") showSub();
+            else window.location.href = "../index.html";
+        }
+
+        function showMain() {
+            currentView = "main";
+            document.getElementById('view-title').innerText = "Store";
+            document.getElementById('main-view').style.display = 'block';
+            document.getElementById('sub-view').style.display = 'none';
+            document.getElementById('data-view').style.display = 'none';
+            document.getElementById('backup-ui').style.display = 'grid';
+        }
+
+        function showSub() {
+            currentView = "sub";
+            document.getElementById('view-title').innerText = currentCat;
+            document.getElementById('main-view').style.display = 'none';
+            document.getElementById('sub-view').style.display = 'block';
+            document.getElementById('data-view').style.display = 'none';
+            document.getElementById('backup-ui').style.display = 'none';
+        }
+
+        function loadMain() {
+             if (!db) return; // ডাটাবেস না থাকলে ফিরত যাবে
+
+             const tx = db.transaction(["categoryStore"], "readonly");
+             tx.objectStore("categoryStore").getAll().onsuccess = (e) => {
+             const list = document.getElementById('category-list');
+             const drop = document.getElementById('inputTag');
+
+             // যদি এলিমেন্টগুলো খুঁজে পায় তবেই কাজ করবে
+             if (list && drop) {
+                 list.innerHTML = ""; 
+                 drop.innerHTML = '<option value="">Category সিলেক্ট করো</option>'; // ডিফল্ট অপশন
+            
+                 e.target.result.forEach(c => {
+                     list.innerHTML += `<div class="folder-card" onclick="openCat('${c.name}')">📂 ${c.name}</div>`;
+                    drop.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+                });
+            } else {
+                console.error("মামা, HTML-এ category-list অথবা inputTag খুঁজে পাওয়া যাচ্ছে না!");
+            }
+        };
+    }
+       function openCat(catName) {
+            currentCat = catName;
+            document.getElementById('main-view').style.display = 'none';
+            document.getElementById('sub-view').style.display = 'block';
+    
+            // আমরা এখন sub-view এর গ্রিডটা বদলে সেখানে সরাসরি ডেটা দেখাবো
+            const subView = document.getElementById('sub-view');
+            subView.innerHTML = `
+                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <button onclick="goBack()" class="btn-secondary">⬅️ ফিরে যাও</button>
+                        <h3>📂 ${catName}</h3>
+                   </div>
+                  <div id="content-list" class="grid-1"></div>
+            `;
+
+            loadCategoryContent(catName);
+        }
+
+        // নির্দিষ্ট ক্যাটাগরির সব ডেটা দেখানোর ফাংশন
+        function loadCategoryContent(catName) {
+                const list = document.getElementById('content-list');
+                list.innerHTML = "লোড হচ্ছে...";
+
+                const tx = db.transaction(["universalStore"], "readonly");
+                const store = tx.objectStore("universalStore");
+    
+                store.getAll().onsuccess = (e) => {
+                     const allData = e.target.result.filter(d => d.tag === catName);
+                     list.innerHTML = "";
+
+                     if (allData.length === 0) {
+                         list.innerHTML = "<p>মামা, এই ফোল্ডারে কিছুই নাই!</p>";
+                         return;
+                     }
+
+                     allData.forEach(item => {
+                         list.innerHTML += `
+                            <div class="card" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; padding:15px; background:#fff; border-radius:12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                               <div style="flex:1; margin-right:10px;">${item.data}</div>
+                               <button onclick="deleteSingleData(${item.id}, '${catName}')" style="background:none; border:none; color:red; cursor:pointer; font-size:18px;">🗑️</button>
+                            </div>
+                         `;
+                     });
+                 };
+             }
+
+             // একটি নির্দিষ্ট ডেটা ডিলিট করা
+             function deleteSingleData(id, catName) {
+                 if (!confirm("মামা, এটা মুছে ফেলবে?")) return;
+
+                 const tx = db.transaction(["universalStore"], "readwrite");
+                 tx.objectStore("universalStore").delete(id).onsuccess = () => {
+                      loadCategoryContent(catName); // ডিলিট হওয়ার পর লিস্ট আপডেট
+             };
+        }
+        function loadData() {
+            const container = document.getElementById('data-container');
+            const tx = db.transaction(["universalStore"], "readonly");
+            tx.objectStore("universalStore").getAll().onsuccess = (e) => {
+                const filtered = e.target.result.filter(d => d.tag === currentCat && d.category === currentSub);
+                container.innerHTML = filtered.length ? "" : "<p style='text-align:center;'>খালি!</p>";
+                filtered.forEach(d => {
+                    container.innerHTML += `<div class="folder-card" style="display:flex; justify-content:space-between;"><span>${d.data}</span><span style="color:red;" onclick="deleteSingle(${d.id})">✕</span></div>`;
+                });
+            };
+        }
+
+       function saveBulkData() {
+            const tag = document.getElementById('inputTag').value;
+            const lines = document.getElementById('bulkData').value.split('\n').filter(l => l.trim() !== "");
+    
+            if(!lines.length) {
+                alert("আগে কিছু লেখো মামা!");
+                return;
+            }
+    
+            // প্রতিটি লাইনকে একেকটি Full Caption হিসেবে সেভ করা
+            lines.forEach((line, index) => {
+                 saveData({
+                     tag: tag,
+                     data: line.trim(),
+                     category: "full" // আমরা ডিফল্ট 'full' রাখছি
+                  }, (index === lines.length - 1));
+             });
+
+             document.getElementById('bulkData').value = "";
+        }
+
+        function deleteSingle(id) {
+            if(!confirm("মুছবে?")) return;
+            db.transaction(["universalStore"], "readwrite").objectStore("universalStore").delete(id).onsuccess = loadData;
+        }
+        
+        function bulkDeleteCategory() {
+            // বর্তমান ক্যাটাগরি কনফার্ম করা
+            if (!confirm(`মামা, "${currentCat}" ক্যাটাগরির সব ডেটা কিন্তু একদম সাফ হয়ে যাবে! নিশ্চিত তো?`)) return;
+
+            const transaction = db.transaction(["universalStore", "categoryStore"], "readwrite");
+            const contentStore = transaction.objectStore("universalStore");
+            const categoryStore = transaction.objectStore("categoryStore");
+
+         // প্রথমে কন্টেন্ট মোছা
+          contentStore.openCursor().onsuccess = (event) => {
+             const cursor = event.target.result;
+            if (cursor) {
+               if (cursor.value.tag === currentCat) {
+                   cursor.delete();
+               }
+               cursor.continue();
+           } else {
+               // তারপর মেইন ক্যাটাগরি নাম মোছা
+               categoryStore.openCursor().onsuccess = (e) => {
+                   const catCursor = e.target.result;
+                   if (catCursor) {
+                       if (catCursor.value.name === currentCat) {
+                           catCursor.delete();
+                           alert("মামা, সব সাফ করে দিয়েছি! ✨");
+                           location.reload(); 
+                      } else {
+                          catCursor.continue();
+                      }
+                   }
+                };
+            }  
+        };
+     }
+        function addCat() {
+            const val = document.getElementById('newCatInput').value;
+            if(!val) return;
+            addCategoryToDB(val, () => { document.getElementById('newCatInput').value = ""; loadMain(); });
+        }
+
+        function exportData() {
+            const tx = db.transaction(["universalStore", "categoryStore"], "readonly");
+            const data = {};
+            tx.objectStore("categoryStore").getAll().onsuccess = (e) => {
+                data.categories = e.target.result;
+                tx.objectStore("universalStore").getAll().onsuccess = (ev) => {
+                    data.contents = ev.target.result;
+                    const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = `nare_mama_backup.json`;
+                    a.click();
+                };
+            };
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = JSON.parse(e.target.result);
+                const tx = db.transaction(["universalStore", "categoryStore"], "readwrite");
+                data.categories.forEach(c => tx.objectStore("categoryStore").put(c));
+                data.contents.forEach(c => tx.objectStore("universalStore").put(c));
+                tx.oncomplete = () => { alert("রিস্টোর হয়েছে! ✅"); location.reload(); };
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>

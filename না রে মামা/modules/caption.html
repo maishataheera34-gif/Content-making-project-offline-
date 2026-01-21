@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ক্যাপশন জেনারেটর - না রে মামা</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .gen-card {
+            background: #fff;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+        #outputBox { 
+            background: #f8f9fa; 
+            border: 2px dashed #1877f2; 
+            padding: 20px; 
+            margin: 20px 0; 
+            border-radius: 10px; 
+            min-height: 120px;
+            font-size: 1.3rem; 
+            color: #333;
+            line-height: 1.6; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .btn-main { 
+            background: #1877f2; 
+            color: white; 
+            padding: 15px; 
+            border: none; 
+            border-radius: 8px; 
+            width: 100%; 
+            font-size: 1.1rem; 
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-main:active { transform: scale(0.98); }
+        select { 
+            width: 100%; 
+            padding: 12px; 
+            margin-bottom: 15px; 
+            border-radius: 8px; 
+            border: 1px solid #ccc;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" style="max-width: 500px;">
+        <div style="text-align: left; margin-bottom: 10px;">
+            <a href="../index.html" style="text-decoration: none; color: #666;">⬅️ ফিরে যাও</a>
+        </div>
+        
+        <h2 style="text-align: center; color: #1877f2;">ম্যাজিক ক্যাপশন জেনারেটর ✨</h2>
+
+        <div class="gen-card">
+            <label>🎯 ক্যাটাগরি বেছে নাও:</label>
+            <select id="genCategory">
+                </select>
+
+            <button class="btn-main" onclick="generateModularCaption()">জাদুকরী ক্যাপশন তৈরি করো 🚀</button>
+
+            <div id="outputBox">মামা, নিচের বাটন টিপে ম্যাজিক দেখো!</div>
+               <button id="deleteCurrentBtn" onclick="deleteCurrentData()" 
+                  style="display:none; background:none; color:red; border:1px solid red; 
+                  padding:8px; width:100%; border-radius:10px; margin-top:10px; cursor:pointer;">
+                এই ক্যাপশনটি ডাটাবেস থেকে মুছে ফেলো 🗑️
+          </button>
+            
+            <button onclick="copyCaption()" style="width: 100%; background: #28a745; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer;">কপি করো 📋</button>
+        </div>
+    </div>
+
+    <script src="../js/db.js"></script>
+    <script>
+        // পেজ লোড হলে ক্যাটাগরি ড্রপডাউন লোড করা
+        window.onload = () => {
+            setTimeout(() => {
+                if (!db) return;
+                const transaction = db.transaction(["categoryStore"], "readonly");
+                const store = transaction.objectStore("categoryStore");
+                store.getAll().onsuccess = (e) => {
+                    const dropdown = document.getElementById('genCategory');
+                    const cats = e.target.result;
+                    if(cats.length === 0) {
+                        dropdown.innerHTML = '<option>কোনো ক্যাটাগরি নেই</option>';
+                    } else {
+                        cats.forEach(c => {
+                            dropdown.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+                        });
+                    }
+                };
+            }, 600);
+        };
+        
+        let currentGeneratedId = null; 
+
+        function generateModularCaption() {
+            const selectedCat = document.getElementById('genCategory').value;
+            const outputBox = document.getElementById('outputBox');
+            const deleteBtn = document.getElementById('deleteCurrentBtn');
+
+            // ডাটাবেস থেকে ডেটা পড়া
+            const transaction = db.transaction(["universalStore"], "readonly");
+            const store = transaction.objectStore("universalStore");
+    
+            store.getAll().onsuccess = (e) => {
+                 const allData = e.target.result;
+        
+                 // শুধু সিলেক্ট করা ক্যাটাগরির ডেটা ফিল্টার করা
+                 const filteredData = allData.filter(d => d.tag === selectedCat);
+
+                 if (filteredData.length > 0) {
+                     // র‍্যান্ডমলি একটি ফুল ক্যাপশন সিলেক্ট করা
+                     const randomCaption = filteredData[Math.floor(Math.random() * filteredData.length)];
+            
+                     currentGeneratedId = randomCaption.id; // ডিলিট করার জন্য আইডি রাখা
+                     outputBox.innerText = randomCaption.data;
+            
+                    // ডিলিট বাটনটি দেখাও
+                    deleteBtn.style.display = "block";
+              } else {
+                   outputBox.innerText = "মামা, এই ক্যাটাগরিতে কোনো ক্যাপশন নাই! আগে ডাটাবেসে 'Full Caption' যোগ করো।";
+                   deleteBtn.style.display = "none";
+              }
+          };
+        }
+
+        // বর্তমানে স্ক্রিনে থাকা ক্যাপশনটি ডিলিট করার ফাংশন
+        function deleteCurrentData() {
+        if (!currentGeneratedId) return;
+    
+        if (confirm("মামা, এই ক্যাপশনটা কি চিরতরে মুছে ফেলবে?")) {
+             const transaction = db.transaction(["universalStore"], "readwrite");
+             const store = transaction.objectStore("universalStore");
+        
+             store.delete(currentGeneratedId).onsuccess = () => {
+                 alert("সাফ করে দিয়েছি! ✨");
+                 document.getElementById('outputBox').innerText = "ডিলিট হয়েছে। আবার জেনারেট করো।";
+                 document.getElementById('deleteCurrentBtn').style.display = "none";
+                 currentGeneratedId = null;
+             };
+         }
+      }
+       function copyCaption() {
+            const text = document.getElementById('outputBox').innerText;
+            if(text.includes("মামা")) {
+                navigator.clipboard.writeText(text);
+                alert("কপি হয়েছে! এবার কোপাও। ✅");
+            }
+        }
+    </script>
+</body>
+</html>

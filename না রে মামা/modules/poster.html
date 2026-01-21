@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <title>NRM Pro Studio | Premium Meme Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/croppie/2.6.5/croppie.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/croppie/2.6.5/croppie.min.js"></script>
+    <script src="../../js/db.js"></script>
+    <style>
+      .brand-watermark {
+    position: absolute;
+    bottom: 20px;
+    right: 25px;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    padding: 8px 15px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    pointer-events: none; /* যাতে ড্র্যাগ করার সময় ডিস্টার্ব না করে */
+}
+
+.user-watermark {
+    position: absolute;
+    bottom: 25px;
+    left: 25px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.4);
+    font-weight: 500;
+    letter-spacing: 1px;
+}
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap');
+        @import url('https://fonts.maateen.me/li-ador-noirrit/font.css');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; }
+        body { 
+            background: #020617; 
+            color: #f8fafc; 
+            display: flex; 
+            justify-content: center; 
+            align-items: flex-start; 
+            gap: 40px; 
+            padding: 40px;
+            min-height: 100vh;
+        }
+
+        /* Glassmorphic Sidebar */
+        .sidebar {
+            width: 400px;
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            padding: 30px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-height: 90vh;
+            overflow-y: auto;
+            position: sticky;
+            top: 40px;
+        }
+
+        .section-title { color: #facc15; font-size: 1.2rem; margin-bottom: 20px; font-weight: 700; border-bottom: 2px solid #facc15; padding-bottom: 5px; }
+        label { display: block; font-size: 12px; color: #94a3b8; margin-top: 15px; text-transform: uppercase; letter-spacing: 1px; }
+        input, textarea, select { width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid #334155; color: #fff; border-radius: 12px; margin-top: 5px; outline: none; transition: 0.3s; }
+        input:focus { border-color: #facc15; }
+
+        /* Preview Card */
+        .card-container { position: relative; }
+        .card {
+            width: 500px; height: 625px;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            box-shadow: 0 50px 100px rgba(0,0,0,0.9);
+        }
+        #bgShow { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Premium Draggable Box */
+        #headFrame {
+            position: absolute; z-index: 100; cursor: move;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 20px; border-radius: 15px;
+            border-left: 8px solid #facc15;
+            width: 450px; min-height: 100px;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+        #headline-text { font-family: 'Li Ador Noirrit', sans-serif; font-size: 32px; color: #fff; line-height: 1.2; font-weight: 900; }
+
+        /* Buttons */
+        .btn { cursor: pointer; border: none; font-weight: 700; transition: 0.3s; margin-top: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-main { background: #facc15; color: #000; padding: 15px; border-radius: 12px; width: 100%; font-size: 1rem; }
+        .btn-main:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(250, 204, 21, 0.3); }
+        .btn-magic { background: linear-gradient(45deg, #6366f1, #a855f7); color: #fff; padding: 12px; border-radius: 12px; width: 100%; }
+
+        /* Modal */
+        #cropper-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 1000; display: none; padding: 50px; text-align: center; }
+        .modal-content { max-width: 500px; margin: auto; background: #1e293b; padding: 20px; border-radius: 20px; }
+    </style>
+</head>
+<body>
+   <a href="javascript:history.back()" style="position: fixed; top: 20px; left: 20px; z-index: 1001; background: rgba(255,255,255,0.1); color: white; padding: 10px 20px; border-radius: 50px; text-decoration: none; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); font-size: 14px;">
+      ⬅️ ফিরে যান
+   </a>
+    <div class="sidebar">
+        <h2 class="section-title">NRM STUDIO v5</h2>
+        <h3 class="section-title" style="margin-top:20px;">ব্র্যান্ডিং কন্ট্রোল</h3>
+<label>ইউজার ওয়াটারমার্ক (@username)</label>
+<input type="text" id="watermarkInput" placeholder="@username" oninput="updateWatermark(this.value)">
+
+<label>লোগো কালার</label>
+<input type="color" id="brandColor" value="#facc15" oninput="updateBrandColor(this.value)">
+        <button class="btn btn-magic" onclick="generateFromDB()">⚡ র্যান্ডম ক্যাপশন (DB)</button>
+
+        <label>ক্যাপশন এডিট</label>
+        <textarea id="headInput" rows="3" placeholder="এখানে ক্যাপশন লিখুন..."></textarea>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div><label>ফন্ট সাইজ</label><input type="range" id="fontSize" min="20" max="60" value="32"></div>
+            <div><label>অপাসিটি</label><input type="range" id="opacity" min="0.1" max="1" step="0.1" value="0.8"></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div><label>থিম কালার</label><input type="color" id="themeColor" value="#facc15"></div>
+            <div><label>টেক্সট কালার</label><input type="color" id="textColor" value="#ffffff"></div>
+        </div>
+
+        <label>কার্ড রেশিও</label>
+        <select id="aspectRatio">
+            <option value="4/5">Portrait (4:5)</option>
+            <option value="1/1">Square (1:1)</option>
+        </select>
+
+        <label>ছবি আপলোড</label>
+        <input type="file" id="imgUpload" accept="image/*">
+
+        <button class="btn btn-main" id="downloadBtn">📥 ডাউনলোড হাই-রেস (3x)</button>
+        <p style="font-size: 10px; color: #64748b; margin-top: 15px; text-align: center;">Powered by IndexedDB & NRM Engine</p>
+    </div>
+
+    <div class="card-container">
+        <div class="card" id="newsCard">
+            <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=1000" id="bgShow">
+            
+            <div id="headFrame" style="top: 350px; left: 25px;">
+                <h1 id="headline-text">আপনার প্রিমিয়াম ক্যাপশন এখানে দেখাবে মামা!</h1>
+            </div>
+            <div class="brand-watermark" id="brandLogo">
+    <span style="color: #facc15;">NRM</span> STUDIO 🕶️
+</div>
+
+<div class="user-watermark" id="userWatermark">
+    @nare_mama_official
+</div>
+        </div>
+    </div>
+     
+    <div id="cropper-modal">
+        <div class="modal-content">
+            <div id="crop-el"></div>
+            <button class="btn btn-main" id="saveCrop">ক্রপ সম্পন্ন করুন</button>
+        </div>
+    </div>
+
+    <script>
+ // ১. তোমার db.js এর সাথে মিল রেখে কনফিগারেশন
+const DB_NAME = "NareMamaDB";
+const STORE_NAME = "universalStore";
+let db;
+
+// ২. ডাটাবেস কানেক্ট করা
+const request = indexedDB.open(DB_NAME, 2); // ভার্সন ২ ই রাখতে হবে
+
+request.onsuccess = (e) => {
+    db = e.target.result;
+    console.log("মেইন ডাটাবেস (NareMamaDB) কানেক্ট হয়েছে! ✅");
+};
+
+request.onerror = (e) => {
+    console.error("ডাটাবেস কানেকশনে এরর:", e.target.error);
+};
+
+// ৩. র্যান্ডম ক্যাপশন জেনারেটর ফাংশন
+function generateFromDB() {
+    if (!db) {
+        alert("মামা, ডাটাবেস এখনো রেডি না!");
+        return;
+    }
+
+    const transaction = db.transaction([STORE_NAME], "readonly");
+    const store = transaction.objectStore(STORE_NAME);
+    const getRequest = store.getAll();
+
+    getRequest.onsuccess = () => {
+        const results = getRequest.result;
+        
+        if (results && results.length > 0) {
+            // র্যান্ডমলি একটা অবজেক্ট নেয়া
+            const randomEntry = results[Math.floor(Math.random() * results.length)];
+            
+            // তোমার saveData(obj) অনুযায়ী ডাটা অবজেক্টের ভেতর "data" কী-তে টেক্সট থাকে
+            const captionText = randomEntry.data || randomEntry.text || "ক্যাপশন পাওয়া যায়নি";
+
+            // UI আপডেট
+            document.getElementById('headInput').value = captionText;
+            document.getElementById('headline-text').innerText = captionText;
+            
+            console.log("ক্যাপশন লোড হয়েছে:", captionText);
+        } else {
+            alert("মামা, তোমার 'universalStore' তো একদম খালি! আগে ক্যাপশন সেভ করো।");
+        }
+    };
+
+    getRequest.onerror = () => {
+        console.error("ডাটা আনতে সমস্যা হচ্ছে মামা!");
+    };
+}
+function updateWatermark(val) {
+    document.getElementById('userWatermark').innerText = val;
+}
+
+function updateBrandColor(val) {
+    document.querySelector('.brand-watermark span').style.color = val;
+}
+        // 2. Drag Logic
+        function dragElement(el) {
+            let p1=0, p2=0, p3=0, p4=0;
+            el.onmousedown = e => {
+                e.preventDefault();
+                p3 = e.clientX; p4 = e.clientY;
+                document.onmouseup = () => { document.onmouseup = null; document.onmousemove = null; };
+                document.onmousemove = e => {
+                    p1 = p3 - e.clientX; p2 = p4 - e.clientY;
+                    p3 = e.clientX; p4 = e.clientY;
+                    el.style.top = (el.offsetTop - p2) + "px";
+                    el.style.left = (el.offsetLeft - p1) + "px";
+                };
+            };
+        }
+        dragElement(document.getElementById("headFrame"));
+
+        // 3. UI Sync
+        document.getElementById('headInput').oninput = e => { document.getElementById('headline-text').innerText = e.target.value; };
+        document.getElementById('fontSize').oninput = e => { document.getElementById('headline-text').style.fontSize = e.target.value + "px"; };
+        document.getElementById('opacity').oninput = e => { document.getElementById('headFrame').style.background = `rgba(0,0,0,${e.target.value})`; };
+        document.getElementById('themeColor').oninput = e => { document.getElementById('headFrame').style.borderColor = e.target.value; };
+        document.getElementById('textColor').oninput = e => { document.getElementById('headline-text').style.color = e.target.value; };
+        
+        document.getElementById('aspectRatio').onchange = e => {
+            const card = document.getElementById('newsCard');
+            if(e.target.value === "4/5") { card.style.width="500px"; card.style.height="625px"; }
+            else { card.style.width="500px"; card.style.height="500px"; }
+        };
+
+        // 4. Croppie & Export
+        let cropper;
+        document.getElementById('imgUpload').onchange = e => {
+            const reader = new FileReader();
+            reader.onload = ev => {
+                document.getElementById('cropper-modal').style.display = 'block';
+                if(cropper) cropper.destroy();
+                cropper = new Croppie(document.getElementById('crop-el'), {
+                    viewport: { width: 350, height: 437 }, boundary: { width: 450, height: 500 }
+                });
+                cropper.bind({ url: ev.target.result });
+            }
+            reader.readAsDataURL(e.target.files[0]);
+        };
+
+        document.getElementById('saveCrop').onclick = () => {
+            cropper.result({ type: 'base64', size: 'original' }).then(res => {
+                document.getElementById('bgShow').src = res;
+                document.getElementById('cropper-modal').style.display = 'none';
+            });
+        };
+
+        document.getElementById('downloadBtn').onclick = async () => {
+            const btn = document.getElementById('downloadBtn');
+            btn.innerText = "প্রসেসিং হচ্ছে...";
+            const node = document.getElementById('newsCard');
+            const dataUrl = await htmlToImage.toPng(node, { pixelRatio: 3 });
+            const link = document.createElement('a');
+            link.download = 'NRM_Studio_Pro.png';
+            link.href = dataUrl;
+            link.click();
+            btn.innerText = "📥 ডাউনলোড হাই-রেস (3x)";
+        };
+    </script>
+</body>
+</html>
